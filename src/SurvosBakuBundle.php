@@ -41,7 +41,7 @@ final class SurvosBakuBundle extends AbstractSurvosBundle implements Configurabl
         $children
             ->scalarNode('home')->defaultNull()->info('A self-contained Baku install (bin/ba, runtime/, cache/shaders, xdg/), such as %env(default::BAKU_HOME)%. Empty uses `ba` from PATH with Baku\'s defaults.')->end()
             ->scalarNode('runtime_dir')->defaultNull()->info('Where sessions keep their sockets and tokens. Defaults to <home>/runtime, else BAKU_RUNTIME_DIR, else ~/.baku.')->end()
-            ->booleanNode('socket')->defaultTrue()->info('Talk to running sessions over their own socket (about 0.03 ms a call). Off sends every call through `ba`.')->end()
+            ->booleanNode('socket')->defaultTrue()->info('Talk to running sessions over their own socket (about 0.03 ms a call). Off sends every call through `ba`. An env placeholder such as %env(bool:BAKU_SOCKET)% works.')->end()
             ->scalarNode('working_dir')->defaultValue('%kernel.project_dir%')->info('Working directory for `ba`.')->end()
             ->scalarNode('output_dir')->defaultValue('%kernel.project_dir%/var/baku')->info('Absolute directory for renders this app asks for (camera stills and the like). Baku resolves relative paths against its own directory, so the bundle always passes absolute ones under this.')->end()
             ->arrayNode('camera')->addDefaultsIfNotSet()->info('The baku_camera Twig component and its image route.')->children()
@@ -67,8 +67,8 @@ final class SurvosBakuBundle extends AbstractSurvosBundle implements Configurabl
         $services = $container->services();
         $services->set(BakuPaths::class)->args([$home, $runtime, $config['output_dir']]);
         $services->set(BakuSocket::class)->factory([service(BakuPaths::class), 'socket']);
-        $services->set(Baku::class)->args([$home, $config['working_dir'], null, $config['socket'],
-            $config['socket'] ? service(BakuSocket::class) : null, $runtime]);
+        // socket may be an env placeholder (%env(bool:BAKU_SOCKET)%), so Baku decides at runtime, not the container.
+        $services->set(Baku::class)->args([$home, $config['working_dir'], null, $config['socket'], service(BakuSocket::class), $runtime]);
         $services->set(SceneCheck::class)->args([service(Baku::class), service('validator')->nullOnInvalid()]);
         $container->parameters()->set('survos_baku.camera', $config['camera']);
     }

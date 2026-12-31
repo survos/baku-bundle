@@ -95,6 +95,22 @@ final class BundleTest extends TestCase
         self::assertStringContainsString('session name', $problems[0]);
     }
 
+    public function testEveryCommandHasAUsableDefinition(): void
+    {
+        $c = $this->container();
+        $app = new \Symfony\Component\Console\Application();
+        $app->addCommand(new \Survos\BakuBundle\Command\BakuSessionsCommand($c->get(Baku::class)));
+        $app->addCommand(new \Survos\BakuBundle\Command\BakuCallCommand($c->get(Baku::class)));
+        $app->addCommand(new \Survos\BakuBundle\Command\BakuWatchCommand($c->get(BakuSocket::class)));
+        $app->addCommand(new \Survos\BakuBundle\Command\BakuCheckCommand($c->get(SceneCheck::class)));
+        foreach (['baku:sessions', 'baku:call', 'baku:watch', 'baku:check'] as $name) {
+            // merging with the application's definition is where a reserved name such as "command" fails
+            $app->find($name)->mergeApplicationDefinition();
+            self::assertStringContainsString($name, $app->find($name)->getSynopsis());
+        }
+        self::assertSame(['command', 'session', 'call', 'params'], array_keys($app->find('baku:call')->getDefinition()->getArguments()));
+    }
+
     public function testCameraComponentQuery(): void
     {
         $cam = new Camera();
