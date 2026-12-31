@@ -1,0 +1,13 @@
+{%- set defaults = {
+    src: path('survos_baku_camera', this.query),
+    alt: this.alt ?: ('Camera ' ~ (this.camera ?? 'view') ~ ' in ' ~ this.session),
+    loading: 'lazy',
+    class: 'baku-camera',
+} -%}
+{%- if this.width %}{% set defaults = defaults|merge({width: this.width}) %}{% endif -%}
+{%- if this.height %}{% set defaults = defaults|merge({height: this.height}) %}{% endif -%}
+{%- if this.refresh %}{% set defaults = defaults|merge({
+    'data-refresh': this.refresh,
+    onload: "var i=this;setTimeout(function(){var u=new URL(i.src,location.href);u.searchParams.set('t',Date.now());i.src=u.toString()}," ~ (this.refresh * 1000) ~ ")",
+}) %}{% endif -%}
+<img {{ attributes.defaults(defaults) }}>
